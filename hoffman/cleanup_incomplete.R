@@ -25,11 +25,38 @@
 ### trial(s) that didn't finish, not all 3. Safe to re-run any time; a
 ### no-op for rows with nothing to clean.
 ###
-### Usage: Rscript hoffman/cleanup_incomplete.R <result_dir>
-### e.g.:  Rscript hoffman/cleanup_incomplete.R "$SCRATCH/ResultsSample-09-26"
+### Rows that a still-running task is working on are left alone, so this is
+### safe to run while another array (e.g. a highp one) is still going. Running
+### tasks are found with squeue, and each one's row is read from its log
+### ("Array Number (System): N").
+###
+### Usage: Rscript hoffman/cleanup_incomplete.R <result_dir> [log_dir]
+###   log_dir defaults to ./logs, so run it from the repository root.
+### e.g.:  Rscript hoffman/cleanup_incomplete.R "$SCRATCH/ResultsFullTargets"
 
 args <- commandArgs(trailingOnly = TRUE)
 result_dir <- if (length(args) >= 1) args[1] else getwd()
+log_dir <- normalizePath(if (length(args) >= 2) args[2] else "logs", mustWork = FALSE)
+
+# Rows claimed by tasks that are still running (logs/joblog.<jobid>_<taskid>).
+running_ids <- tryCatch(
+  system("squeue --me --noheader --states=RUNNING --format=%i", intern = TRUE),
+  error = function(e) character(0), warning = function(w) character(0))
+# Only array tasks (<jobid>_<taskid>) run simulation rows.
+running_ids <- grep("^[0-9]+_[0-9]+$", trimws(running_ids), value = TRUE)
+running_logs <- file.path(log_dir, paste0("joblog.", running_ids))
+if (any(!file.exists(running_logs))) {
+  stop("No log in ", log_dir, " for running task(s) ",
+       paste(running_ids[!file.exists(running_logs)], collapse = ", "),
+       ", so their rows can't be protected. Run this from the repository root",
+       " or pass the log directory.")
+}
+protected <- unlist(lapply(running_logs, function(f) {
+  hit <- grep("^Array Number \\(System\\):", readLines(f, warn = FALSE), value = TRUE)
+  as.integer(sub("^Array Number \\(System\\): *([0-9]+).*", "\\1", hit[1]))
+}))
+protected <- protected[!is.na(protected)]
+
 setwd(result_dir)
 
 sim_vals <- read.csv("sim_vals.csv", stringsAsFactors = FALSE)[, -1]
@@ -37,7 +64,10 @@ complete <- if (file.exists("completed_sims.txt")) read.table("completed_sims.tx
 incomplete <- setdiff(seq_len(nrow(sim_vals)), complete)
 
 cat("Total settings:", nrow(sim_vals), " complete:", length(complete),
-    " needing cleanup/regeneration:", length(incomplete), "\n")
+    " still running (left alone):", length(intersect(incomplete, protected)),
+    " needing cleanup/regeneration:", length(setdiff(incomplete, protected)), "\n")
+if (length(protected) > 0) cat("Running rows:", sort(protected), "\n")
+incomplete <- setdiff(incomplete, protected)
 
 removed_data <- 0
 removed_claims <- 0

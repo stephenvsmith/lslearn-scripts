@@ -27,6 +27,14 @@ further down describe the legacy cluster; on the new one:
   so remove any `R_LIBS_USER` line left in `~/.Renviron` from the legacy
   setup. The `gcc`, `gsl` and `nlopt` modules below don't exist on the new
   cluster; only `cmake` does.
+- **Install `MXM` from the CRAN archive.** CRAN removed it on 2026-11-03, so
+  `install.packages()` reports it as unavailable and `lslearn` then fails to
+  install. Run `remotes::install_version("MXM", version = "1.5.8")` before
+  installing `lslearn`. Before that, install `gsl` 2.1-8 with
+  `remotes::install_version("gsl", version = "2.1-8")`: the current release
+  requires R >= 4.5, and MXM needs it through `energy`. 2.1-8 builds against
+  the system GSL 2.6 without the `DESCRIPTION` edit described below.
+  `nloptr` builds its own NLopt with the `cmake/4.3.2` module loaded.
 - **Start job scripts with `module purge`.** The default login environment
   loads an Intel compiler module that conflicts with many applications.
 - **`#SBATCH` lines don't expand variables**, and Slurm won't create the

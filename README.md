@@ -142,7 +142,12 @@ analysis/   Scripts for compiling and plotting results after a batch of
    (GSL) — required by `lslearn`. Then install the required packages:
    `tidyverse`, `bnlearn`, `igraph`, `gRbase`, `pcalg`, `parallel`, and
    [`lslearn`](https://github.com/stephenvsmith/lslearn) itself (not yet on
-   CRAN — install with `pak::pak("stephenvsmith/lslearn")`). (`gRbase` is
+   CRAN — install with `pak::pak("stephenvsmith/lslearn")`). `lslearn` also needs
+   `MXM`, which CRAN removed on 2026-11-03; install its last release from the
+   archive first, with `remotes::install_version("MXM", version = "1.5.8")`.
+   On R < 4.5, install `remotes::install_version("gsl", version = "2.1-8")`
+   before that (MXM needs `energy`, which needs `gsl`, whose current release
+   requires R >= 4.5). (`gRbase` is
    only needed for the `c.ratio > 0` multi-network-fusion path in
    `R/data_gen.R`, unused by the paper's own settings grid, but it's a live
    dependency of that code path.)
