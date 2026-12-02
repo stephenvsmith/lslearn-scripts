@@ -32,7 +32,7 @@
 ###
 ### Usage: Rscript hoffman/cleanup_incomplete.R <result_dir> [log_dir]
 ###   log_dir defaults to ./logs, so run it from the repository root.
-### e.g.:  Rscript hoffman/cleanup_incomplete.R "$SCRATCH/ResultsFullTargets"
+### e.g.:  Rscript hoffman/cleanup_incomplete.R "$SCRATCH/ResultsFullTargetsV2"
 
 args <- commandArgs(trailingOnly = TRUE)
 result_dir <- if (length(args) >= 1) args[1] else getwd()

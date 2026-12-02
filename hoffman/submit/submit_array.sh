@@ -56,7 +56,7 @@ REPO_DIR="${HOME}/lslearn-scripts"
 # Results directory name under $SCRATCH. Must match the LSLEARN_RESULTS_NAME
 # used when running run/initialize.R. Override per run with
 #   qsub -v LSLEARN_RESULTS_NAME=<name> hoffman/submit/submit_array.sh
-export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargets}"
+export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargetsV2}"
 echo "Results directory: ${SCRATCH}/${LSLEARN_RESULTS_NAME}"
 
 echo "Rscript ${REPO_DIR}/hoffman/run_array.R ${SGE_TASK_ID} ${REPO_DIR}"

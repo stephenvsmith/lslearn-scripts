@@ -17,7 +17,7 @@ module purge
 module load R/4.4.1
 
 REPO_DIR="${HOME}/lslearn-scripts"
-export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargets}"
+export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargetsV2}"
 RESULTS="${SCRATCH}/${LSLEARN_RESULTS_NAME}"
 
 cd "${REPO_DIR}"

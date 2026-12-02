@@ -21,7 +21,9 @@
 #SBATCH --time=24:00:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=2G
+## 2G ran out of memory on large networks; with lslearn 0.0.0.2 4G should
+## be enough. Raise it per run with: sbatch --mem-per-cpu=8G ...
+#SBATCH --mem-per-cpu=4G
 ## Number of tasks should match the number of rows in sim_vals.csv (351 for
 ## the full grid in run/initializekernel.R)
 #SBATCH --array=1-351
@@ -48,7 +50,7 @@ REPO_DIR="${HOME}/lslearn-scripts"
 # Results directory name under $SCRATCH. Must match the LSLEARN_RESULTS_NAME
 # used when running run/initialize.R. Override per run with
 #   sbatch --export=ALL,LSLEARN_RESULTS_NAME=<name> hoffman/submit/submit_array.slurm
-export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargets}"
+export LSLEARN_RESULTS_NAME="${LSLEARN_RESULTS_NAME:-ResultsFullTargetsV2}"
 echo "Results directory: ${SCRATCH}/${LSLEARN_RESULTS_NAME}"
 
 Rscript "${REPO_DIR}/hoffman/run_array.R" "${SLURM_ARRAY_TASK_ID}" "${REPO_DIR}"

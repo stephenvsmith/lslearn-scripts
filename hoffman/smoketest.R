@@ -14,6 +14,13 @@
 ### Takes well under a minute.
 
 home_dir <- path.expand("~/lslearn-scripts")
+
+# Fail before anything else if lslearn predates the SNL separating-set fix
+# (0.0.0.2); run/arraykernel.R refuses to run on it too.
+cat("lslearn", as.character(packageVersion("lslearn")),
+    "commit", packageDescription("lslearn")$RemoteSha, "\n")
+stopifnot("lslearn >= 0.0.0.2 required" = packageVersion("lslearn") >= "0.0.0.2")
+
 scratch_root <- Sys.getenv("SCRATCH", unset = tempdir())
 scratch_dir <- file.path(scratch_root, "lslearn-smoketest")
 unlink(scratch_dir, recursive = TRUE)

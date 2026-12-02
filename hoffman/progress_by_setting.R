@@ -8,7 +8,7 @@
 ### cml_<row>_<trial>_<targets>_results.rds / snl_... file per finished target.
 ###
 ### Usage: Rscript hoffman/progress_by_setting.R <result_dir>
-### e.g.:  Rscript hoffman/progress_by_setting.R "$SCRATCH/ResultsFullTargets"
+### e.g.:  Rscript hoffman/progress_by_setting.R "$SCRATCH/ResultsFullTargetsV2"
 
 args <- commandArgs(trailingOnly = TRUE)
 result_dir <- if (length(args) >= 1) args[1] else getwd()
