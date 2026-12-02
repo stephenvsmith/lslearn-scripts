@@ -10,6 +10,21 @@ max_targets <- 4
 num_cores <- 1
 cat("We are using",num_cores,"core(s).\n\n")
 
+# lslearn version used for this run, saved with every result so runs made
+# with different algorithm code can't be mixed up. 0.0.0.2 changed SNL's
+# separating-set search (revised Algorithm 2, line 3: per-pair N1(i)\{j},
+# N1(j)\{i}); with the old shared pool, SNL hangs or runs out of memory near
+# hub targets (e.g. diabetes), so refuse to run on anything older.
+lslearn_version <- as.character(packageVersion("lslearn"))
+if (packageVersion("lslearn") < "0.0.0.2") {
+  stop("lslearn ", lslearn_version, " is installed; this pipeline needs >= 0.0.0.2. ",
+       "Reinstall with remotes::install_github('stephenvsmith/lslearn').")
+}
+# Commit SHA when installed with remotes::install_github(); NA otherwise.
+lslearn_sha <- packageDescription("lslearn")$RemoteSha
+if (is.null(lslearn_sha)) lslearn_sha <- NA_character_
+cat("Using lslearn", lslearn_version, "(commit", substr(lslearn_sha, 1, 7), ")\n\n")
+
 # Set up a generic data grid for simulated data
 # True values will be replace these later
 data.grid <- data.frame(network = "asia",
@@ -170,7 +185,8 @@ results_list <- lapply(1:num_trials,function(num){
     rename_with(~paste0(str_extract(.,"(snl|cml)$"),
                         "_",
                         str_extract(.,"^[a-z]+")),
-                ends_with(c("_snl","_cml")))
+                ends_with(c("_snl","_cml"))) %>%
+    mutate(lslearn_version = lslearn_version, lslearn_sha = lslearn_sha)
 
   saveRDS(results_final_df,paste0("results_",array_num,"_",num,".rds"))
   if (num < num_trials){
