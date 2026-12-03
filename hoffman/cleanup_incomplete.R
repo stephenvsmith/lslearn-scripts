@@ -45,6 +45,14 @@ running_ids <- tryCatch(
 # Only array tasks (<jobid>_<taskid>) run simulation rows.
 running_ids <- grep("^[0-9]+_[0-9]+$", trimws(running_ids), value = TRUE)
 running_logs <- file.path(log_dir, paste0("joblog.", running_ids))
+# A task submitted from another directory writes its log to that directory's
+# logs/, so ask Slurm where each missing one is (scontrol expands %A_%a).
+for (k in which(!file.exists(running_logs))) {
+  info <- tryCatch(system(paste("scontrol show job", running_ids[k]), intern = TRUE),
+                   error = function(e) character(0), warning = function(w) character(0))
+  out <- sub("^\\s*StdOut=", "", grep("^\\s*StdOut=", info, value = TRUE))
+  if (length(out) == 1 && file.exists(out)) running_logs[k] <- out
+}
 if (any(!file.exists(running_logs))) {
   stop("No log in ", log_dir, " for running task(s) ",
        paste(running_ids[!file.exists(running_logs)], collapse = ", "),
