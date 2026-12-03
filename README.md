@@ -27,10 +27,12 @@ recovery, 3 sample sizes, 3 datasets per setting) matches the paper exactly —
 n ∈ {500,1000,10000} grid described in the paper, and `analysis/compile_results_sample.R`
 builds the F1/SHD/PRA summaries and plots behind Figures 2–4 and 8.
 
-**Not included**: the Section 5 gene regulatory network case study (the
-Chu et al. scRNA-seq cross-validation analysis) and the exact scripts behind
-Tables 1, 2, and 4 were not part of this repository's source material, so
-they aren't reproduced here.
+**Real-data study**: [`realdata/`](realdata/README.md) holds the revised
+Section 5 case study on the Chu et al. scRNA-seq data. It replaces the old
+cross-validated likelihood comparison with subsample stability against a
+full-data reference graph (global PC, with GES as a sensitivity check).
+The exact scripts behind Tables 1, 2, and 4 were not part of this
+repository's source material, so they aren't reproduced here.
 
 ## Compatibility with `lslearn`
 
@@ -209,6 +211,31 @@ reproduce the paper's filtering (neighborhood size in [8, 20], edge count in
 [3, 20], `mb_alpha == 0.01`, `algo == "MMPC"`) — adjust `analysis/compile_results_sample.R`'s
 filter variables at the top if you want unfiltered or differently filtered
 results.
+
+### PC orientation fix (December 2026)
+
+Results produced before this fix scored global PC with every directed edge
+reversed: `run_global_pc()` kept pcalg's `amat`, which points column → row,
+while the truth CPDAG and CML/SNL's output point row → col. PC's
+v-structure, parent-recovery (PRA), overall F1 and SHD columns are wrong in
+those results; PC's skeleton columns and every CML, SNL and Markov blanket
+column are correct. New results carry `pc_amat_fixed = TRUE`.
+
+To correct existing results without re-running CML/SNL,
+`analysis/rescore_pc.R` re-runs PC on each finished setting's data
+(regenerating it with the original seeds if scratch has purged it),
+re-scores it with the simulation's own metric code, and writes corrected
+copies to `<results>/pc_rescored/`. It patches a setting only if scoring
+the re-run graph the old way reproduces every stored PC value exactly. On
+Hoffman2:
+
+```bash
+N=$(Rscript analysis/rescore_pc.R "$SCRATCH/ResultsFullTargetsV2" count)
+sbatch --array=1-$N --export=ALL,LSLEARN_RESULTS_NAME=ResultsFullTargetsV2 hoffman/submit/rescore_pc.slurm
+Rscript analysis/rescore_pc_report.R "$SCRATCH/ResultsFullTargetsV2"
+```
+
+Then compile from `pc_rescored/` instead of the original files.
 
 ## Development
 

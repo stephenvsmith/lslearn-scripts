@@ -8,3 +8,11 @@
 
 home_dir <- "~/dev/lslearn-scripts"
 scratch_dir <- "~/lslearn-scratch"
+
+### Real-data study (realdata/; see realdata/README.md). Environment
+### variables LSLEARN_REALDATA_RAW / LSLEARN_REALDATA_DIR override these.
+### realdata_raw_dir - folder with datTrain.csv, datTest.csv, selected_vars.rds
+###                    (only read by realdata/01_prepare_data.R)
+### realdata_dir     - where the prepared data and all real-data results go
+realdata_raw_dir <- "~/Dropbox/Academics/Research/Code/Real Dataset"
+realdata_dir <- "~/lslearn-scratch/realdata"
