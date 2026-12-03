@@ -209,6 +209,13 @@ run_global_pc <- function(df,trial_num){
                   alpha=alpha, labels = network_info$node_names,
                   verbose = v,m.max=largest_possible_sepset),"amat")
   end <- Sys.time()
+  # pcalg's "amat" (type amat.cpdag) points column -> row: pc.fit[b, a] = 1,
+  # pc.fit[a, b] = 0 means a -> b. The truth (bnlearn's amat(cpdag())) and
+  # cml()/snl()'s amat point row -> col, so transpose before any comparison.
+  # Results before this fix scored PC with every directed edge reversed
+  # (v-structure, PRA, overall F1 and SHD; skeleton metrics were unaffected);
+  # analysis/rescore_pc.R corrects them.
+  pc.fit <- t(unclass(pc.fit))
   if (!str_detect(network_info$net,"munin")){
     sink(file = NULL)
     pc_log <- get_pc_log_stats(pc_test_file)

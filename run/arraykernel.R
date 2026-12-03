@@ -186,7 +186,10 @@ results_list <- lapply(1:num_trials,function(num){
                         "_",
                         str_extract(.,"^[a-z]+")),
                 ends_with(c("_snl","_cml"))) %>%
-    mutate(lslearn_version = lslearn_version, lslearn_sha = lslearn_sha)
+    mutate(lslearn_version = lslearn_version, lslearn_sha = lslearn_sha,
+           # PC scored with the corrected orientation (see run_global_pc());
+           # results without this column need analysis/rescore_pc.R.
+           pc_amat_fixed = TRUE)
 
   saveRDS(results_final_df,paste0("results_",array_num,"_",num,".rds"))
   if (num < num_trials){
