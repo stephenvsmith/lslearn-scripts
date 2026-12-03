@@ -211,20 +211,18 @@ run_global_pc <- function(df,trial_num){
   end <- Sys.time()
   if (!str_detect(network_info$net,"munin")){
     sink(file = NULL)
-    lmax_list$PC <- get_lmax(pc_test_file)
+    pc_log <- get_pc_log_stats(pc_test_file)
+    lmax_list$PC <- pc_log$lmax
+    num_tests$PC <- pc_log$n_tests
+    unlink(pc_test_file) # can be several GB for large networks at n = 10000
   } else {
     lmax_list$PC <- 5
+    num_tests$PC <- NA
   }
 
   diff <- end - start
   units(diff) <- "secs"
   time_diff$PC <- diff
-
-  if (!str_detect(network_info$net,"munin")){
-    num_tests$PC <- get_pc_test_num(pc_test_file)
-  } else {
-    num_tests$PC <- NA
-  }
 
   pc_res <- list(
     "pc"=pc.fit,
@@ -242,35 +240,26 @@ run_global_pc <- function(df,trial_num){
 
 # PC Helpers --------------------------------------------------------------
 
-# Get the maximum size of separating sets used in PC algorithm
-get_lmax <- function(file){
-  # Read the file with PC algorithm output
-  pc_file <- read_file(file = file)
-  # Only identify lines with tests, which will include a part including the
-  # separating set
-  sep_sets <- unlist(str_extract_all(pc_file,'S= .* :'))
-  # Count the number of nodes in the separating set from each test
-  counts <- sapply(sep_sets,function(s){
-    res <- str_count(s,"[0-9]+")
-  })
-
-  if (is.list(counts)){
-    counts <- unlist(counts)
-    if (length(counts)==0){
-      counts <- 0
-    }
+# From pcalg::pc()'s verbose log (one line per CI test, e.g.
+# "x= 1  y= 2  S= 3 4 : pval = 0.12"), get the number of tests (lines with a
+# p-value) and the largest separating set tested (numbers between "S=" and
+# ":"). The file is read in chunks: for large networks at n = 10000 it can
+# hold millions of lines, and reading it whole (as the old get_lmax() and
+# get_pc_test_num() did, once each) ran tasks out of memory.
+get_pc_log_stats <- function(file, chunk_lines = 1e5){
+  con <- file(file, open = "r")
+  on.exit(close(con))
+  n_tests <- 0
+  lmax <- 0
+  repeat {
+    lines <- readLines(con, n = chunk_lines)
+    if (length(lines) == 0) break
+    n_tests <- n_tests + sum(str_detect(lines, "pval = [0-9]"))
+    sep_sets <- str_extract(lines, "S= .* :")
+    sep_sets <- sep_sets[!is.na(sep_sets)]
+    if (length(sep_sets) > 0) lmax <- max(lmax, str_count(sep_sets, "[0-9]+"))
   }
-  # Return the maximum separating set size observed in the file
-  return(max(counts))
-}
-
-get_pc_test_num <- function(file){
-  # Read the PC algorithm output file
-  pc_file <- read_file(file = file)
-  # Each p-value recorded in the file represents a test
-  tests <- unlist(str_extract_all(pc_file,'pval = [0-9]+'))
-  # Return the number of p-values observed
-  return(length(tests))
+  list(lmax = lmax, n_tests = n_tests)
 }
 
 
@@ -640,10 +629,9 @@ additional_metrics <- function(graphs,local_result,pc_result,
     ### Statistics for the amount of times each FCI rule was used. Sized
     # dynamically rather than hardcoded to 11 (rule0..rule10): lslearn's
     # RulesUsed is a 12-element vector (CML.h's rules_used), one more than
-    # the old CML package's 11 -- the extra slot is almost certainly a count
-    # for rule R_N, the paper's own within-neighborhood circle-mark
-    # simplification rule (Algorithm 1, line 16), which the old package
-    # apparently didn't expose. Deriving the column count avoids silently
+    # the old CML package's 11 -- the extra slot (rule11) counts the
+    # circle-tail rule (CML::ruleCircleTail, lslearn commit 6c88197) added
+    # for the Theorem 5 proof fix (3). Deriving the column count avoids silently
     # mis-labeling (or crashing on) columns if this changes again upstream.
     rule_usage <- t(data.frame(local_result$RulesUsed))
     dimnames(rule_usage) <- list(NULL,paste0("rule",seq_len(ncol(rule_usage))-1))
