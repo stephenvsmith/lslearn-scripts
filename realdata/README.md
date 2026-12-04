@@ -6,9 +6,10 @@ estimated parent set) ran into problems. This study replaces it:
 
 1. **Reference graph.** Run the global PC algorithm on the *full* dataset
    and treat its CPDAG as the ground truth. Its significance level is tuned
-   so that the graph is sparse: 4-5 parents per node on average
+   so that the graph is sparse: 0.5-1 parents per node on average
    (`avg_parents_range`; edges / p, the same for every DAG in the
-   equivalence class).
+   equivalence class). The first plan was 4-5, but on the full data PC
+   can't get there in 24 h (see "Tuning the reference").
 2. **Sensitivity.** Also fit GES on the full data, with its penalty matched to
    the PC reference's edge count, and score everything against both
    references. `reference_agreement.csv` shows how much the two references
@@ -50,8 +51,12 @@ swapped later and rescored with stage 5 without re-running the subsamples.
 ## Tuning the reference
 
 Stage 3 prints the tuning table and picks the largest PC α whose graph has
-at most 5 parents per node on average (the top of `avg_parents_range`), and
-warns if that graph has fewer than 4, meaning the α grid needs refining. With n = 6,801 the CI tests are
+at most 1 parent per node on average (the top of `avg_parents_range`), and
+warns if that graph has fewer than 0.5, meaning the α grid needs refining.
+On the full data PC gave 0.21 parents per node at α = 1e-40, 0.51 at 1e-20
+and 0.71 at 1e-16 (5.9 h); α = 1e-14 and above ran out the 24 h limit.
+GES gave 4.57 at penalty ×6 but with a hub of degree 565, 0.86 at ×32 and
+0.38 at ×64. With n = 6,801 the CI tests are
 very powerful, so the α needed is tiny. On the first 150 genes, PC gave
 5.7 parents per node at α = 1e-6 but 0.8 at α = 1e-15, so `pc_alphas` is a
 grid of very small values. If every PC graph is too dense, or the chosen one

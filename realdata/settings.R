@@ -36,7 +36,12 @@ realdata_settings <- list(
   # graph with avg_parents <= the upper end is chosen (03_select_reference.R
   # warns if it falls below the lower end, i.e. the alpha grid needs refining);
   # GES is then matched to its edge count.
-  avg_parents_range = c(4, 5),
+  # Originally c(4, 5), but on all 1,883 genes PC is far sparser than on the
+  # 150-gene probe: 0.71 parents per node at 1e-16 (5.9 h), and alphas of
+  # 1e-14 and above didn't finish in 24 h. GES reaches 4-5 only through hubs
+  # (max degree 565 at x6). So the range follows PC's own density, and GES is
+  # matched to it (about x32).
+  avg_parents_range = c(0.5, 1),
 
   # Target sets (chosen once, from the PC reference) -------------------------
   target_seed = 2026,
