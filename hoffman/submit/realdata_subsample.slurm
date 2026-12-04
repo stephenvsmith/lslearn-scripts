@@ -10,8 +10,10 @@
 #SBATCH --account=pi_qingzhou
 #SBATCH --time=24:00:00
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=1
-#SBATCH --mem-per-cpu=8G
+## Global PC at the reference alpha took 5.9 h on the full data with 8 cores;
+## its skeleton search runs in parallel ("stable.fast"), CML/SNL use one core.
+#SBATCH --cpus-per-task=8
+#SBATCH --mem-per-cpu=2G
 #SBATCH --array=1-100
 #SBATCH --output=logs/realdata_sub.%A_%a
 

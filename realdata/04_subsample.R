@@ -27,6 +27,8 @@ grid <- read.csv(file.path(paths$out_dir, "subsample_grid.csv"))
 task <- as.integer(commandArgs(trailingOnly = TRUE)[1])
 if (is.na(task) || task < 1 || task > nrow(grid)) stop("Task must be in 1..", nrow(grid))
 row <- grid[task, ]
+# PC's skeleton search runs in parallel; CML and SNL use one core.
+num_cores <- as.integer(Sys.getenv("SLURM_CPUS_PER_TASK", unset = "1"))
 
 dir.create(paths$est_dir, recursive = TRUE, showWarnings = FALSE)
 out_file <- file.path(paths$est_dir, sprintf("est_%d.rds", task))
@@ -55,7 +57,7 @@ cached <- function(name, expr) {
 # Global PC: one run covers every target set.
 pc_fit <- cached("pc", {
   cat("PC ... ")
-  res <- run_pc(x, alpha = row$alpha, lmax = row$lmax)
+  res <- run_pc(x, alpha = row$alpha, lmax = row$lmax, num_cores = num_cores)
   cat(round(res$time), "s\n")
   res
 })
