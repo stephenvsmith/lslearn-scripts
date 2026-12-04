@@ -51,7 +51,14 @@ if (file.exists(out_file)) {
 }
 
 results <- readRDS(file.path(result_dir, paste0("results_", array_num, ".rds")))
-if ("pc_amat_fixed" %in% names(results) && isTRUE(all(results$pc_amat_fixed))) {
+# Result rows to re-score: those without pc_amat_fixed = TRUE. A setting can
+# be mixed when a trial was cached before the fix and later trials after it.
+needs_fix <- if ("pc_amat_fixed" %in% names(results)) {
+  !(results$pc_amat_fixed %in% TRUE)
+} else {
+  rep(TRUE, nrow(results))
+}
+if (!any(needs_fix)) {
   cat("Row", array_num, "was run after the fix; copying unchanged.\n")
   saveRDS(results, out_file)
   quit(save = "no")
@@ -64,12 +71,13 @@ n <- sim_vals$n[array_num]
 stopifnot(all(results$sim_number == array_num), all(results$net == net),
           all(results$n == n), all(results$alpha == alpha))
 network_info <- get_network_DAG(net)
-cat("Row", array_num, "|", net, "| n =", n, "| alpha =", alpha, "|", nrow(results), "result rows\n")
+cat("Row", array_num, "|", net, "| n =", n, "| alpha =", alpha, "|", nrow(results), "result rows,",
+    sum(needs_fix), "to re-score\n")
 
 # Data ----------------------------------------------------------------------
 
 data_dir <- file.path(result_dir, "data", paste0(net, "_", array_num))
-trials <- sort(unique(results$trial_num))
+trials <- sort(unique(results$trial_num[needs_fix]))
 data_files <- file.path(data_dir, paste0("data", trials, ".txt"))
 if (!all(file.exists(data_files))) {
   # Regenerate exactly as run/arraykernel.R does (generate.data.grid() seeds
@@ -96,7 +104,7 @@ regenerated <- !startsWith(data_dir, result_dir)
 # Re-run and re-score PC ----------------------------------------------------
 
 pc_cols <- grep("^pc_", names(results), value = TRUE)
-metric_cols <- setdiff(pc_cols, c("pc_num_tests", "pc_time", "pc_lmax"))
+metric_cols <- setdiff(pc_cols, c("pc_num_tests", "pc_time", "pc_lmax", "pc_amat_fixed"))
 skel_cols <- grep("skel", metric_cols, value = TRUE)
 split_int <- function(s) as.integer(strsplit(s, ",")[[1]])
 
@@ -129,7 +137,7 @@ for (k in seq_along(trials)) {
   cat("Trial", trial, "PC done in", round(as.numeric(difftime(Sys.time(), start, units = "secs"))),
       "s\n")
   A_new <- t(A_old)
-  for (i in which(results$trial_num == trial)) {
+  for (i in which(results$trial_num == trial & needs_fix)) {
     old <- score_pc(A_old, results[i, ])
     new <- score_pc(A_new, results[i, ])
     checks[[length(checks) + 1]] <- data.frame(

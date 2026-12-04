@@ -147,7 +147,12 @@ curr_dir <- getwd()
 # Get results for each trial if they exist
 results_list <- lapply(1:num_trials,function(num){
   if (file.exists(paste0("results_",array_num,"_",num,".rds"))){
-    return(readRDS(paste0("results_",array_num,"_",num,".rds")))
+    cached <- readRDS(paste0("results_",array_num,"_",num,".rds"))
+    # A trial cached before the PC orientation fix has no pc_amat_fixed
+    # column (and wrong PC scores). Mark it so the trials combine below and
+    # analysis/rescore_pc.R re-scores just this trial.
+    if (!"pc_amat_fixed" %in% names(cached)) cached$pc_amat_fixed <- FALSE
+    return(cached)
   }
 
   # Run Global PC Algorithm
@@ -204,7 +209,8 @@ results_list <- lapply(1:num_trials,function(num){
   return(results_final_df)
 })
 
-results_iteration <- data.frame(do.call(rbind,results_list))
+# bind_rows: trials cached by older code can lack newer columns (filled NA).
+results_iteration <- data.frame(bind_rows(results_list))
 saveRDS(results_iteration,paste0("results_",array_num,".rds"))
 # Remove temporary files (if the program gets to this point)
 for (i in 1:num_trials){
